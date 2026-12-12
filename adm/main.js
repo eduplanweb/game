@@ -89,7 +89,7 @@ function setupYukiPlannerAccess() {
                 message.hidden = true;
                 message.textContent = '';
             }
-            window.open('https://englishjourney.github.io/game/adm/yukiplanner/index.html', '_blank', 'noopener');
+            window.open('https://eduplan-web.vercel.app/adm/yukiplanner/index.html', '_blank', 'noopener');
             return;
         }
 
