@@ -238,12 +238,12 @@ function applyTheme(grade) {
 
     if (isHighSchool) {
         if (themeStyle) themeStyle.href = 'style.css';
-        if (logoImg) logoImg.src = 'logorpg.png';
+        if (logoImg) logoImg.src = 'logoMedio.png';
         return;
     }
 
     if (themeStyle) themeStyle.href = '';
-    if (logoImg) logoImg.src = 'logoarcade.png';
+    if (logoImg) logoImg.src = 'logoFundII.png';
     createFundamentalStars();
 }
 
