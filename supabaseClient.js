@@ -9,6 +9,7 @@ const supabaseKey = 'sb_publishable_hMNCps2v2Odflpq9zDt_dw_Cgb_Jcxx';
 // O refresh token é renovado automaticamente; a senha nunca é armazenada aqui.
 export const supabase = createClient(supabaseUrl, supabaseKey, {
     auth: {
+        storageKey: 'eduplan-student-auth-token',
         storage: window.localStorage,
         persistSession: true,
         autoRefreshToken: true,
