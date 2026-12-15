@@ -198,7 +198,7 @@ export async function handleLogin(event) {
 
             const { data, error } = await supabase
                 .from('users')
-                .select('username, grade, name, avatar_url')
+                .select('username, grade, name, avatar_url, is_beta_tester')
                 .eq('username', username)
                 .maybeSingle();
 
@@ -233,6 +233,7 @@ export async function handleLogin(event) {
             grade: profile.grade,
             name: profile.name,
             avatar_url: profile.avatar_url,
+            is_beta_tester: Boolean(profile.is_beta_tester),
             tcsSessionToken
         });
         window.location.reload();
