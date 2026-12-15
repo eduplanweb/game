@@ -49,8 +49,8 @@ function cleanUsername(value: unknown) {
 
 function validatePassword(value: unknown) {
   const password = String(value ?? "");
-  if (password.length > 128 || !/^(?=.*[a-zA-Z])(?=.*\d)[\x21-\x7E]+$/.test(password)) {
-    throw new RecoveryError("A senha deve conter letras e números, sem espaços ou emojis.");
+  if (!/^(?=.{6,128}$)(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])[!-~]+$/.test(password)) {
+    throw new RecoveryError("A senha deve ter pelo menos 6 caracteres, incluindo maiúscula, minúscula, número e símbolo. Não use espaços.");
   }
   return password;
 }
@@ -232,10 +232,25 @@ async function resetPassword(body: Record<string, unknown>, username: string) {
     throw new RecoveryError("Uma ou mais respostas estão incorretas. Confira e tente novamente.", 403);
   }
 
-  const { error: updateError } = await db.from("users")
-    .update({ psswd: password })
-    .eq("id", user.id);
-  if (updateError) throw updateError;
+  const { data: authLink, error: linkError } = await db.from("student_auth_links")
+    .select("auth_user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (linkError) throw linkError;
+
+  if (authLink?.auth_user_id) {
+    const { error: updateAuthError } = await db.auth.admin.updateUserById(
+      authLink.auth_user_id,
+      { password }
+    );
+    if (updateAuthError) throw updateAuthError;
+  } else {
+    // The legacy path remains only for accounts created before Supabase Auth.
+    const { error: updateError } = await db.from("users")
+      .update({ psswd: password })
+      .eq("id", user.id);
+    if (updateError) throw updateError;
+  }
 
   // A recuperação encerra sessões anteriores para que a nova senha passe a valer.
   const { error: revokeError } = await db.from("tcs_sessions").delete().eq("user_id", user.id);
