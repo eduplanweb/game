@@ -1731,3 +1731,11 @@ dialog.superstar-dialog {
     .account-dialog-buttons { flex-direction: column-reverse; }
     .account-dialog-buttons button { width: 100%; }
 }
+
+
+/* Beta tester: compact interface switch in the application header. */
+.beta-interface-toggle {
+    white-space: nowrap;
+    font-size: 0.78rem;
+    padding: 8px 10px;
+}
