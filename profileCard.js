@@ -63,7 +63,7 @@ export async function openProfileCard(username) {
         const { data, error } = await runWithLoader(async () => {
             return await supabase
                 .from('users')
-                .select('*')
+                .select('id, username, score, stars, hearts, class, rank, avatar_url, grade, is_beta_tester')
                 .eq('username', username)
                 .single();
         });
