@@ -594,7 +594,6 @@ async function createMissingStudent(event) {
             .insert([{
                 name,
                 username,
-                psswd: null,
                 grade,
                 score: 0,
                 stars: '0',
