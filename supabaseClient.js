@@ -5,24 +5,24 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const supabaseUrl = 'https://rmsmamzutvxugdbiqsrz.supabase.co';
 const supabaseKey = 'sb_publishable_hMNCps2v2Odflpq9zDt_dw_Cgb_Jcxx';
 
-// Cliente compartilhado pelo painel administrativo: mantém a chave padrão do Supabase Auth.
+// O painel (/adm) mantém a sessão atual dos professores.
+// No restante do EduPlan, o mesmo cliente usa um armazenamento exclusivo dos estudantes.
+const isAdminAuthContext = /(^|\/)adm(?:\/|$)/.test(window.location.pathname);
+const authOptions = {
+    storage: window.localStorage,
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+};
+
+if (!isAdminAuthContext) {
+    authOptions.storageKey = 'eduplan-student-auth-token';
+}
+
 export const supabase = createClient(supabaseUrl, supabaseKey, {
-    auth: {
-        storage: window.localStorage,
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true
-    }
+    auth: authOptions
 });
 
-// Cliente isolado para a autenticação dos estudantes.
-// Evita que o login do aluno substitua a sessão do professor no mesmo navegador.
-export const studentAuth = createClient(supabaseUrl, supabaseKey, {
-    auth: {
-        storageKey: 'eduplan-student-auth-token',
-        storage: window.localStorage,
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true
-    }
-});
+// Mantém um nome explícito no código de autenticação estudantil, sem criar
+// uma segunda sessão concorrente no mesmo domínio.
+export const studentAuth = supabase;
