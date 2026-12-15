@@ -114,7 +114,7 @@ export function initNotifications() {
                     { data: resetState, error: resetError }
                 ] = await Promise.all([
                     supabase.from('missions').select('id, mission_name, notif').order('id', { ascending: true }),
-                    supabase.from('users').select('username, score, rank, grade').neq('username', 'micael.svg'),
+                    supabase.from('users').select('username, score, rank, grade, is_beta_tester').eq('is_beta_tester', false),
                     supabase.from('system_notifications')
                         .select('id, cycle_year, notice_code, title, message, scheduled_at, expires_at')
                         .eq('audience', 'students')
