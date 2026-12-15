@@ -126,6 +126,12 @@ export async function handleRegister(event) {
 
         if (signUpError) {
             const message = signUpError.message || "";
+            if (signUpError.code === "email_address_not_authorized") {
+                throw new Error("O SMTP padrão do Supabase só envia mensagens para e-mails autorizados na equipe do projeto. Este endereço ainda não pode receber a confirmação.");
+            }
+            if (signUpError.code === "over_email_send_rate_limit") {
+                throw new Error("O limite de envio de e-mails do Supabase foi atingido. Tente novamente mais tarde.");
+            }
             if (/already registered|user already exists/i.test(message)) {
                 throw new Error("Este e-mail já possui uma conta. Confira o endereço ou use a recuperação de acesso.");
             }
