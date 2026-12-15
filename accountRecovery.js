@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { getSession, clearSession, validatePassword } from "./auth.js?v=beta-tester-20261215b";
+import { getSession, clearSession, validatePassword } from "./auth.js?v=beta-tester-20261215d";
 
 const QUESTION_TEXT = {
   1: "Qual foi o nome do meu primeiro bicho de estimação?",
