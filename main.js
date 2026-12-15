@@ -8,7 +8,7 @@ import { openFlashcards } from './flashcards.js';
 import { openAppsDialog } from './apps.js'; 
 import { supabase, studentAuth } from './supabaseClient.js'; // Dados do EduPlan + sessão isolada do estudante
 import { initNotifications } from './notifications.js?v=annual-reset-notices-v4-20261119';
-import { initAccountRecovery } from './accountRecovery.js';
+import { initAccountRecovery } from './accountRecovery.js?v=auth-reset-email-20261215';
 
 document.addEventListener("DOMContentLoaded", async () => {
     const session = getSession();
