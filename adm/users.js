@@ -504,7 +504,7 @@ function setupMissingStudentFeature(container) {
                 '</header>' +
                 '<label for="missing-student-name">Nome completo</label>' +
                 '<input type="text" id="missing-student-name" minlength="2" maxlength="120" autocomplete="name" required placeholder="Digite o nome do aluno">' +
-                '<p class="missing-student-help">O username será criado automaticamente. A senha inicial será <strong>Mudar@eco123</strong>.</p>' +
+                '<p class="missing-student-help">O username será criado automaticamente. O aluno deverá concluir o cadastro com seu e-mail e criar a própria senha para ativar o acesso.</p>' +
                 '<p id="missing-student-error" class="missing-student-error" role="alert" hidden></p>' +
                 '<div class="modal-actions">' +
                     '<button type="button" class="btn-secondary" data-close-missing-student>Cancelar</button>' +
@@ -594,7 +594,7 @@ async function createMissingStudent(event) {
             .insert([{
                 name,
                 username,
-                psswd: 'Mudar@eco123',
+                psswd: null,
                 grade,
                 score: 0,
                 stars: '0',
@@ -617,7 +617,7 @@ async function createMissingStudent(event) {
             'Aluno adicionado à turma ' + grade + '.\n\n' +
             'Nome: ' + (data?.name || name) + '\n' +
             'Username: ' + (data?.username || username) + '\n' +
-            'Senha inicial: Mudar@eco123'
+            'Acesso: o aluno deverá concluir o cadastro com e-mail e senha e confirmar o endereço para entrar.'
         );
     } catch (error) {
         console.error('Erro ao adicionar aluno ausente:', error);
