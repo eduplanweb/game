@@ -2,7 +2,7 @@
 export async function checkUserExists(supabase, username) {
     const { data, error } = await supabase
         .from('users')
-        .select('*')
+        .select('id, name, username, score, stars, hearts, class, rank, avatar_url, grade, is_beta_tester')
         .eq('username', username)
         .single();
 
