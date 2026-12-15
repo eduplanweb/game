@@ -1282,3 +1282,12 @@ body.high-school-theme button.mission-map-node {
     cursor: pointer;
     text-align: left;
 }
+
+
+body.high-school-theme .beta-interface-toggle {
+    border-color: #00bde8;
+    color: #001018;
+}
+body.high-school-theme #fundamental-stars {
+    display: none;
+}
