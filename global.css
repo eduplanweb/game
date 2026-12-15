@@ -1739,3 +1739,10 @@ dialog.superstar-dialog {
     font-size: 0.78rem;
     padding: 8px 10px;
 }
+
+@media (max-width: 480px) {
+    .beta-interface-toggle {
+        font-size: 0.68rem;
+        padding: 7px 8px;
+    }
+}
