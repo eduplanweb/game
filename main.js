@@ -6,7 +6,7 @@ import { openRanking } from './rank.js';
 import { openSuperStars } from './SuperStar.js';
 import { openFlashcards } from './flashcards.js';
 import { openAppsDialog } from './apps.js'; 
-import { supabase } from './supabaseClient.js'; // IMPORTAÇÃO DO SUPABASE PARA BUSCA EM TEMPO REAL
+import { supabase, studentAuth } from './supabaseClient.js'; // Dados do EduPlan + sessão isolada do estudante
 import { initNotifications } from './notifications.js?v=annual-reset-notices-v4-20261119';
 import { initAccountRecovery } from './accountRecovery.js';
 
@@ -168,7 +168,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (btnLogout) {
         btnLogout.addEventListener('click', async () => {
             try {
-                await supabase.auth.signOut({ scope: 'local' });
+                await studentAuth.auth.signOut({ scope: 'local' });
             } catch (error) {
                 console.warn('Não foi possível encerrar a sessão do Supabase Auth:', error);
             }
