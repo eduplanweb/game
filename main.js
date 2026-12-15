@@ -1,5 +1,5 @@
 // main.js
-import { getSession, clearSession, handleRegister, handleLogin } from './auth.js?v=beta-tester-20261215a';
+import { getSession, clearSession, handleRegister, handleLogin } from './auth.js?v=beta-tester-20261215b';
 import { openProfile } from './profile.js';
 import { openMissions } from './missions.js';
 import { openRanking } from './rank.js';
@@ -154,9 +154,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                             };
                             localStorage.setItem('studentSession', JSON.stringify(refreshedSession));
 
-                            if (data.is_beta_tester && !betaTesterEnabled) {
-                                betaTesterEnabled = true;
+                            betaTesterEnabled = Boolean(data.is_beta_tester);
+                            if (betaTesterEnabled) {
                                 applyBetaInterface();
+                            } else if (betaButton) {
+                                betaButton.classList.add('hidden');
                             }
                         }
                     })
