@@ -30,7 +30,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             applyTheme(mode === 'medio' ? '1A' : '8A');
             if (betaButton) {
                 betaButton.classList.remove('hidden');
-                betaButton.textContent = mode === 'medio' ? 'Usar Fundamental II' : 'Usar Ensino Médio';
+                betaButton.textContent = mode === 'medio' ? 'Fund. II' : 'Médio';
                 betaButton.title = mode === 'medio'
                     ? 'Alternar para a interface do Fundamental II'
                     : 'Alternar para a interface do Ensino Médio';
