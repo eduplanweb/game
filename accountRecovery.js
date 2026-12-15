@@ -215,7 +215,13 @@ function initializeRecoveryDialog() {
       );
     } catch (error) {
       console.error("Erro ao solicitar redefinição por e-mail:", error);
-      setMessage(message, error.message || "Não foi possível enviar o link. Tente novamente mais tarde.", "error");
+      let friendlyMessage = error.message || "Não foi possível enviar o link. Tente novamente mais tarde.";
+      if (error.code === "email_address_not_authorized") {
+        friendlyMessage = "O SMTP padrão do Supabase só envia mensagens para e-mails autorizados na equipe do projeto. Este endereço ainda não pode receber o link.";
+      } else if (error.code === "over_email_send_rate_limit") {
+        friendlyMessage = "O limite de envio de e-mails do Supabase foi atingido. Tente novamente mais tarde.";
+      }
+      setMessage(message, friendlyMessage, "error");
     } finally {
       sendLinkButton.disabled = false;
       sendLinkButton.textContent = "Enviar link de redefinição";
