@@ -110,7 +110,7 @@ export async function handleRegister(event) {
             return;
         }
 
-        const { data, error: signUpError } = await supabase.auth.signUp({
+        const { data, error: signUpError } = await studentAuth.auth.signUp({
             email,
             password: psswd,
             options: {
@@ -182,20 +182,9 @@ export async function handleLogin(event) {
         let profile = null;
         let tcsSessionToken = null;
 
-        if (loginData?.legacy) {
-            // Compatibilidade temporária com contas criadas antes do Supabase Auth.
-            const { data, error } = await supabase
-                .from('users')
-                .select('username, grade, name, avatar_url')
-                .eq('username', username)
-                .eq('psswd', psswd)
-                .maybeSingle();
-
-            if (error || !data) {
-                alert("Usuário ou senha incorretos!");
-                return;
-            }
-            profile = data;
+        if (loginData?.legacy && loginData?.profile) {
+            // Compatibilidade temporária com contas anteriores, validadas no servidor.
+            profile = loginData.profile;
 
             try {
                 const { data: gameSession, error: gameSessionError } = await supabase.functions.invoke('the-city-sleeps', {
