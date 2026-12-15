@@ -184,6 +184,16 @@ async function beginRecovery(username: string) {
   if (error) throw error;
   if (!user) return { configured: false, questionIds: [] };
 
+  const { data: authLink, error: linkError } = await db.from("student_auth_links")
+    .select("auth_user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (linkError) throw linkError;
+
+  if (authLink?.auth_user_id) {
+    return { authManaged: true, configured: false, questionIds: [] };
+  }
+
   return await getSecurityStatus(user.id);
 }
 
@@ -198,6 +208,15 @@ async function resetPassword(body: Record<string, unknown>, username: string) {
     .maybeSingle();
   if (userError) throw userError;
   if (!user) throw new RecoveryError("Não foi possível confirmar a conta e as respostas informadas.");
+
+  const { data: authLink, error: linkError } = await db.from("student_auth_links")
+    .select("auth_user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (linkError) throw linkError;
+  if (authLink?.auth_user_id) {
+    throw new RecoveryError("Esta conta usa o Supabase Authentication. Redefina a senha pelo link enviado ao e-mail cadastrado.", 403);
+  }
 
   const { data: stored, error } = await db.from("account_security_answers")
     .select("question_id, answer_salt, answer_hash")
@@ -232,33 +251,17 @@ async function resetPassword(body: Record<string, unknown>, username: string) {
     throw new RecoveryError("Uma ou mais respostas estão incorretas. Confira e tente novamente.", 403);
   }
 
-  const { data: authLink, error: linkError } = await db.from("student_auth_links")
-    .select("auth_user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (linkError) throw linkError;
+  // Somente contas legadas ainda usam a coluna temporária de senha.
+  const { error: updateError } = await db.from("users")
+    .update({ psswd: password })
+    .eq("id", user.id);
+  if (updateError) throw updateError;
 
-  if (authLink?.auth_user_id) {
-    const { error: updateAuthError } = await db.auth.admin.updateUserById(
-      authLink.auth_user_id,
-      { password }
-    );
-    if (updateAuthError) throw updateAuthError;
-  } else {
-    // The legacy path remains only for accounts created before Supabase Auth.
-    const { error: updateError } = await db.from("users")
-      .update({ psswd: password })
-      .eq("id", user.id);
-    if (updateError) throw updateError;
-  }
-
-  // A recuperação encerra sessões anteriores para que a nova senha passe a valer.
   const { error: revokeError } = await db.from("tcs_sessions").delete().eq("user_id", user.id);
   if (revokeError) console.error("Could not revoke old account sessions:", revokeError);
 
   return { success: true };
 }
-
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (request.method !== "POST") return json({ error: "Use uma requisição POST." }, 405);
