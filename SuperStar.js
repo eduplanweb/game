@@ -62,14 +62,14 @@ export async function openSuperStars() {
         const { data: rawUsers, error } = await runWithLoader(async () => {
             return await supabase
                 .from('users')
-                .select('username, score, stars, grade, avatar_url, rank')
-                .neq('username', 'micael.svg'); // Remove o admin da busca
+                .select('username, score, stars, grade, avatar_url, rank, is_beta_tester')
+                .eq('is_beta_tester', false);
         });
 
         if (error) throw error;
         
         // Filtra nulos e garante a remoção do admin
-        const validUsers = (rawUsers || []).filter(u => u && u.username && u.username !== 'micael.svg');
+        const validUsers = (rawUsers || []).filter(u => u && u.username && u.is_beta_tester !== true);
 
         if (validUsers.length === 0) {
             contentDiv.innerHTML = `<p style="text-align:center;">Nenhum jogador encontrado.</p>`;
