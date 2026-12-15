@@ -5,9 +5,19 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const supabaseUrl = 'https://rmsmamzutvxugdbiqsrz.supabase.co';
 const supabaseKey = 'sb_publishable_hMNCps2v2Odflpq9zDt_dw_Cgb_Jcxx';
 
-// A sessão do professor fica persistida no armazenamento local do navegador.
-// O refresh token é renovado automaticamente; a senha nunca é armazenada aqui.
+// Cliente compartilhado pelo painel administrativo: mantém a chave padrão do Supabase Auth.
 export const supabase = createClient(supabaseUrl, supabaseKey, {
+    auth: {
+        storage: window.localStorage,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+    }
+});
+
+// Cliente isolado para a autenticação dos estudantes.
+// Evita que o login do aluno substitua a sessão do professor no mesmo navegador.
+export const studentAuth = createClient(supabaseUrl, supabaseKey, {
     auth: {
         storageKey: 'eduplan-student-auth-token',
         storage: window.localStorage,
