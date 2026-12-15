@@ -95,20 +95,9 @@ export async function handleRegister(event) {
     if (!beginAuth(form, grade)) return;
 
     try {
-        // Impede duplicidade exata antes de chamar o Supabase Auth.
-        // A função SQL também valida nomes equivalentes sem diferenciar maiúsculas.
-        const { data: existingUser, error: lookupError } = await supabase
-            .from('users')
-            .select('id')
-            .eq('username', username)
-            .limit(1)
-            .maybeSingle();
-
-        if (lookupError) throw lookupError;
-        if (existingUser) {
-            alert("Este nome de usuário já está em uso. Escolha outro.");
-            return;
-        }
+        // A função SQL de criação do perfil é a fonte da verdade para nomes duplicados.
+        // Ela também permite que um aluno reivindique um perfil pendente criado pelo professor
+        // (psswd IS NULL e ainda sem vínculo no Supabase Authentication).
 
         const { data, error: signUpError } = await studentAuth.auth.signUp({
             email,
