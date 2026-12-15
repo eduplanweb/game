@@ -78,6 +78,7 @@ Deno.serve(async (request: Request) => {
         data: {
           legacy: true,
           profile: {
+            id: profile.id,
             username: profile.username,
             grade: profile.grade,
             name: profile.name,
