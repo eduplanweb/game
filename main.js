@@ -166,9 +166,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Lógica do botão de Sair
     const btnLogout = document.getElementById('btn-logout');
     if (btnLogout) {
-        btnLogout.addEventListener('click', () => {
+        btnLogout.addEventListener('click', async () => {
+            try {
+                await supabase.auth.signOut({ scope: 'local' });
+            } catch (error) {
+                console.warn('Não foi possível encerrar a sessão do Supabase Auth:', error);
+            }
             clearSession();
-            window.location.reload(); 
+            window.location.reload();
         });
     }
 
