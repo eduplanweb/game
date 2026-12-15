@@ -30,15 +30,47 @@ document.addEventListener("DOMContentLoaded", () => {
     loginError.style.display = "none";
 
     try {
-      // Usa o supabaseClient (declarado no script.js) para verificar usuário e senha na tabela customizada 'users'
-      const { data: user, error } = await supabaseClient
-        .from("users")
-        .select("id, name, username, avatar_url, grade")
-        .eq("username", username)
-        .eq("psswd", password)
-        .single();
+      // Autentica no servidor para não consultar nem expor a coluna legada de senha.
+      const { data: response, error: authError } = await supabaseClient.functions.invoke("student-login", {
+        body: { username, password }
+      });
 
-      if (error || !user) {
+      if (authError) {
+        let message = "Usuário ou senha incorretos.";
+        const responseBody = authError.context;
+        if (responseBody && typeof responseBody.clone === "function") {
+          try {
+            const details = await responseBody.clone().json();
+            if (details?.error) message = details.error;
+          } catch (_) {}
+        }
+        throw new Error(message);
+      }
+
+      const loginData = response?.data ?? response;
+      let user = null;
+
+      if (loginData?.legacy && loginData?.profile) {
+        user = loginData.profile;
+      } else if (loginData?.session?.access_token && loginData?.session?.refresh_token) {
+        const { error: sessionError } = await supabaseClient.auth.setSession({
+          access_token: loginData.session.access_token,
+          refresh_token: loginData.session.refresh_token
+        });
+        if (sessionError) throw sessionError;
+
+        const { data: profile, error: profileError } = await supabaseClient
+          .from("users")
+          .select("id, name, username, avatar_url, grade, is_beta_tester")
+          .eq("username", username)
+          .single();
+
+        if (profileError || !profile) {
+          await supabaseClient.auth.signOut({ scope: "local" });
+          throw new Error("O perfil desta conta não foi encontrado.");
+        }
+        user = profile;
+      } else {
         throw new Error("Usuário ou senha incorretos.");
       }
 
