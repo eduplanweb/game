@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { getSession, validatePassword } from "./auth.js";
+import { getSession, clearSession, validatePassword } from "./auth.js";
 
 const QUESTION_TEXT = {
   1: "Qual foi o nome do meu primeiro bicho de estimação?",
@@ -98,44 +98,128 @@ function markSecurityNoticeAsRead(username) {
   }
 }
 
+let pendingPasswordRecoveryEvent = false;
+let showPasswordRecoveryForm = null;
+
+supabase.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    pendingPasswordRecoveryEvent = true;
+    if (showPasswordRecoveryForm) {
+      showPasswordRecoveryForm();
+      pendingPasswordRecoveryEvent = false;
+    }
+  }
+});
+
 function initializeRecoveryDialog() {
   const dialog = byId("account-recovery-dialog");
   if (!dialog) return;
 
+  const emailInput = byId("recovery-email");
+  const emailStep = byId("recovery-step-email");
   const usernameInput = byId("recovery-username");
   const stepUsername = byId("recovery-step-username");
   const stepAnswers = byId("recovery-step-answers");
+  const stepPassword = byId("recovery-step-password");
   const questionFields = byId("recovery-question-fields");
   const message = byId("recovery-message");
+  const sendLinkButton = byId("recovery-send-link");
   const continueButton = byId("recovery-continue");
   const submitButton = byId("recovery-submit");
+  const passwordSubmitButton = byId("recovery-auth-submit");
   let activeUsername = "";
   let activeQuestionIds = [];
+
+  function showStep(step) {
+    [emailStep, stepUsername, stepAnswers, stepPassword].forEach((element) => {
+      element.classList.toggle("hidden", element !== step);
+    });
+  }
 
   function resetFlow() {
     activeUsername = "";
     activeQuestionIds = [];
+    emailInput.value = "";
     usernameInput.value = "";
+    byId("recovery-auth-new-password").value = "";
+    byId("recovery-auth-confirm-password").value = "";
     byId("recovery-new-password").value = "";
     byId("recovery-confirm-password").value = "";
     questionFields.replaceChildren();
-    stepUsername.classList.remove("hidden");
-    stepAnswers.classList.add("hidden");
+    showStep(emailStep);
+    sendLinkButton.disabled = false;
+    sendLinkButton.textContent = "Enviar link de redefinição";
     continueButton.disabled = false;
     continueButton.textContent = "Continuar";
     submitButton.disabled = false;
     submitButton.textContent = "Redefinir senha";
+    passwordSubmitButton.disabled = false;
+    passwordSubmitButton.textContent = "Salvar nova senha";
     setMessage(message, "");
   }
 
+  function showPasswordResetForm() {
+    resetFlow();
+    showStep(stepPassword);
+    setMessage(message, "Link validado. Crie uma nova senha para sua conta.");
+    if (!dialog.open) dialog.showModal();
+    byId("recovery-auth-new-password").focus();
+  }
+
+  showPasswordRecoveryForm = showPasswordResetForm;
+
   byId("btn-forgot-password")?.addEventListener("click", () => {
     resetFlow();
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
+    emailInput.focus();
+  });
+
+  byId("recovery-show-legacy").addEventListener("click", () => {
+    showStep(stepUsername);
+    setMessage(message, "Este caminho é somente para contas antigas, ainda não vinculadas ao Authentication.");
     usernameInput.focus();
+  });
+
+  byId("recovery-email-back").addEventListener("click", () => {
+    showStep(emailStep);
+    setMessage(message, "");
+    emailInput.focus();
   });
 
   dialog.querySelectorAll("[data-close-dialog]").forEach((button) => {
     button.addEventListener("click", () => closeDialog(dialog));
+  });
+
+  sendLinkButton.addEventListener("click", async () => {
+    const email = emailInput.value.trim().toLowerCase();
+    if (!email || !emailInput.checkValidity()) {
+      setMessage(message, "Informe um endereço de e-mail válido.", "error");
+      emailInput.focus();
+      return;
+    }
+
+    sendLinkButton.disabled = true;
+    sendLinkButton.textContent = "Enviando...";
+    setMessage(message, "");
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + "/",
+      });
+      if (error) throw error;
+
+      setMessage(
+        message,
+        "Se houver uma conta vinculada a esse e-mail, enviaremos um link para redefinir a senha. Verifique também a pasta de spam.",
+        "success"
+      );
+    } catch (error) {
+      console.error("Erro ao solicitar redefinição por e-mail:", error);
+      setMessage(message, error.message || "Não foi possível enviar o link. Tente novamente mais tarde.", "error");
+    } finally {
+      sendLinkButton.disabled = false;
+      sendLinkButton.textContent = "Enviar link de redefinição";
+    }
   });
 
   continueButton.addEventListener("click", async () => {
@@ -152,15 +236,18 @@ function initializeRecoveryDialog() {
 
     try {
       const result = await callRecovery({ action: "begin_recovery", username });
+      if (result?.authManaged) {
+        setMessage(message, "Esta conta usa o Supabase Authentication. Volte e solicite o link para o e-mail cadastrado.", "error");
+        return;
+      }
       if (!result?.configured || !Array.isArray(result.questionIds) || result.questionIds.length < 2) {
-        throw new Error("Esta conta ainda não possui perguntas de segurança configuradas. Peça ajuda ao professor para recuperar o acesso.");
+        throw new Error("Esta conta não possui perguntas de segurança configuradas. Peça ajuda ao professor para recuperar o acesso.");
       }
 
       activeUsername = username;
       activeQuestionIds = result.questionIds.map(Number);
       renderQuestionFields(questionFields, activeQuestionIds, "recovery");
-      stepUsername.classList.add("hidden");
-      stepAnswers.classList.remove("hidden");
+      showStep(stepAnswers);
       setMessage(message, "Responda todas as perguntas cadastradas para continuar.");
     } catch (error) {
       setMessage(message, error.message || "Não foi possível iniciar a recuperação.", "error");
@@ -171,14 +258,13 @@ function initializeRecoveryDialog() {
   });
 
   byId("recovery-back").addEventListener("click", () => {
-    stepAnswers.classList.add("hidden");
-    stepUsername.classList.remove("hidden");
+    showStep(stepUsername);
     setMessage(message, "");
   });
 
   byId("account-recovery-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!activeUsername || activeQuestionIds.length < 2) return;
+    if (!activeUsername || activeQuestionIds.length < 2 || stepAnswers.classList.contains("hidden")) return;
 
     const answers = readAnswers(questionFields);
     if (answers.length !== activeQuestionIds.length || answers.some((item) => !item.answer)) {
@@ -221,9 +307,50 @@ function initializeRecoveryDialog() {
     }
   });
 
-  dialog.addEventListener("close", resetFlow);
-}
+  passwordSubmitButton.addEventListener("click", async () => {
+    const password = byId("recovery-auth-new-password").value;
+    const confirmation = byId("recovery-auth-confirm-password").value;
+    const validation = validatePassword(password);
 
+    if (!validation.valid) {
+      setMessage(message, validation.message, "error");
+      return;
+    }
+    if (password !== confirmation) {
+      setMessage(message, "As senhas não coincidem.", "error");
+      return;
+    }
+
+    passwordSubmitButton.disabled = true;
+    passwordSubmitButton.textContent = "Salvando...";
+    setMessage(message, "");
+
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+
+      await supabase.auth.signOut({ scope: "local" });
+      clearSession();
+      closeDialog(dialog);
+      window.history.replaceState({}, document.title, window.location.pathname);
+      window.alert("Sua senha foi redefinida com sucesso. Entre no EduPlan usando a nova senha.");
+      window.location.reload();
+    } catch (error) {
+      console.error("Erro ao salvar a nova senha:", error);
+      setMessage(message, error.message || "Não foi possível atualizar a senha. Solicite um novo link e tente novamente.", "error");
+    } finally {
+      passwordSubmitButton.disabled = false;
+      passwordSubmitButton.textContent = "Salvar nova senha";
+    }
+  });
+
+  dialog.addEventListener("close", resetFlow);
+
+  if (pendingPasswordRecoveryEvent || new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery") {
+    showPasswordResetForm();
+    pendingPasswordRecoveryEvent = false;
+  }
+}
 function initializeSecuritySetup() {
   const dialog = byId("account-security-setup-dialog");
   const form = byId("account-security-setup-form");
@@ -307,12 +434,17 @@ function initializeSecuritySetup() {
   return dialog;
 }
 
-export function initAccountRecovery() {
+export async function initAccountRecovery() {
   initializeRecoveryDialog();
   const setupDialog = initializeSecuritySetup();
   const session = getSession();
 
   if (!session?.username || !session.tcsSessionToken || !setupDialog) return;
+
+  // Contas do Supabase Auth recuperam acesso pelo e-mail; perguntas ficam
+  // reservadas às contas legadas que ainda não foram vinculadas ao Auth.
+  const { data: authState } = await supabase.auth.getSession();
+  if (authState?.session) return;
 
   callRecovery({
     action: "get_security_status",
