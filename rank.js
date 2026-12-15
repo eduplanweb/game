@@ -14,8 +14,8 @@ export async function openRanking() {
         const { data: rawUsers, error } = await runWithLoader(async () => {
             return await supabase
                 .from('users')
-                .select('*')
-                .neq('username', 'micael.svg'); // Remove o usuário micael.svg do ranking
+                .select('username, score, stars, grade, avatar_url, rank, is_beta_tester')
+                .eq('is_beta_tester', false);
         });
 
         if (error) throw error;
