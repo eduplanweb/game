@@ -1,5 +1,5 @@
 // auth.js
-import { supabase } from './supabaseClient.js';
+import { supabase, studentAuth } from './supabaseClient.js';
 import { showLoader, hideLoader } from './loader.js';
 
 // Bloqueia submissões simultâneas, inclusive cliques muito rápidos.
@@ -141,7 +141,7 @@ export async function handleRegister(event) {
 
         // Com a confirmação habilitada, o Auth não cria uma sessão até o usuário validar o e-mail.
         if (data?.session) {
-            await supabase.auth.signOut({ scope: "local" });
+            await studentAuth.auth.signOut({ scope: "local" });
             throw new Error("O Supabase está aceitando cadastros sem confirmação de e-mail. Ative “Confirm email” nas configurações de Authentication antes de liberar novos cadastros.");
         }
 
@@ -206,7 +206,7 @@ export async function handleLogin(event) {
                 console.warn('The City Sleeps session will be created when the game is opened:', gameSessionError);
             }
         } else if (loginData?.session?.access_token && loginData?.session?.refresh_token) {
-            const { error: sessionError } = await supabase.auth.setSession({
+            const { error: sessionError } = await studentAuth.auth.setSession({
                 access_token: loginData.session.access_token,
                 refresh_token: loginData.session.refresh_token
             });
@@ -219,7 +219,7 @@ export async function handleLogin(event) {
                 .maybeSingle();
 
             if (error || !data) {
-                await supabase.auth.signOut({ scope: "local" });
+                await studentAuth.auth.signOut({ scope: "local" });
                 throw new Error("A conta foi autenticada, mas o perfil pedagógico não foi encontrado. Entre em contato com o professor.");
             }
             profile = data;
