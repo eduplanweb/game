@@ -53,7 +53,7 @@ Deno.serve(async (request: Request) => {
 
     const { data: profile, error: profileError } = await admin
       .from("users")
-      .select("id")
+      .select("id, username, grade, name, avatar_url, psswd")
       .eq("username", username)
       .maybeSingle();
 
@@ -69,9 +69,22 @@ Deno.serve(async (request: Request) => {
 
     if (linkError) throw new Error("Authentication lookup failed.");
 
-    // Old accounts remain on the previous password flow until migrated separately.
+    // Compatibilidade temporária com contas antigas: senha conferida somente no servidor.
     if (!link) {
-      return json({ data: { legacy: true } });
+      if (!profile.psswd || profile.psswd !== password) {
+        return json({ error: "Usuário ou senha incorretos." }, 401);
+      }
+      return json({
+        data: {
+          legacy: true,
+          profile: {
+            username: profile.username,
+            grade: profile.grade,
+            name: profile.name,
+            avatar_url: profile.avatar_url
+          }
+        }
+      });
     }
 
     const { data: authUserData, error: authUserError } = await admin.auth.admin
