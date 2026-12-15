@@ -1,5 +1,5 @@
 // main.js
-import { getSession, clearSession, handleRegister, handleLogin } from './auth.js?v=auth-reset-email-20261215c';
+import { getSession, clearSession, handleRegister, handleLogin } from './auth.js?v=beta-tester-20261215a';
 import { openProfile } from './profile.js';
 import { openMissions } from './missions.js';
 import { openRanking } from './rank.js';
@@ -20,7 +20,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (session) {
         document.getElementById('auth-screen').classList.add('hidden');
         document.getElementById('app-screen').classList.remove('hidden');
-        applyTheme(session.grade || session.serie); // Fallback for sessions cached before the grade migration
+        const betaButton = document.getElementById('btn-beta-interface');
+        let betaTesterEnabled = Boolean(session.is_beta_tester);
+        const betaPreferenceKey = 'eduplan-beta-interface:' + (session.username || 'beta');
+        const getBetaInterfaceMode = () => localStorage.getItem(betaPreferenceKey) === 'medio' ? 'medio' : 'fund2';
+        const applyBetaInterface = () => {
+            if (!betaTesterEnabled) return;
+            const mode = getBetaInterfaceMode();
+            applyTheme(mode === 'medio' ? '1A' : '8A');
+            if (betaButton) {
+                betaButton.classList.remove('hidden');
+                betaButton.textContent = mode === 'medio' ? 'Usar Fundamental II' : 'Usar Ensino Médio';
+                betaButton.title = mode === 'medio'
+                    ? 'Alternar para a interface do Fundamental II'
+                    : 'Alternar para a interface do Ensino Médio';
+            }
+        };
+
+        if (betaTesterEnabled) applyBetaInterface();
+        else applyTheme(session.grade || session.serie); // Fallback for sessions cached before the grade migration
 
         // ==========================================
         // CARREGAMENTO DO AVATAR DO USUÁRIO
@@ -34,6 +52,15 @@ document.addEventListener("DOMContentLoaded", async () => {
             profileContainer.style.flexDirection = 'row';
             profileContainer.style.alignItems = 'center';
             profileContainer.style.gap = '12px';
+        }
+
+        if (betaButton) {
+            betaButton.classList.toggle('hidden', !betaTesterEnabled);
+            betaButton.addEventListener('click', () => {
+                if (!betaTesterEnabled) return;
+                localStorage.setItem(betaPreferenceKey, getBetaInterfaceMode() === 'medio' ? 'fund2' : 'medio');
+                applyBetaInterface();
+            });
         }
 
         const classBackgrounds = {
@@ -111,14 +138,26 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (session.username) {
                 supabase
                     .from('users')
-                    .select('avatar_url, class')
+                    .select('avatar_url, class, grade, is_beta_tester')
                     .eq('username', session.username)
                     .single()
                     .then(({ data, error }) => {
                         if (!error && data) {
-                            // Atualiza a foto e o fundo do container conforme a classe do usuário.
+                            // Atualiza dados recentes do perfil sem associar o beta tester a uma turma.
                             updateAvatarUI(data.avatar_url, session.name || session.username);
                             applyProfileClassBackground(data.class);
+
+                            const refreshedSession = {
+                                ...session,
+                                grade: data.is_beta_tester ? null : (data.grade ?? session.grade ?? null),
+                                is_beta_tester: Boolean(data.is_beta_tester)
+                            };
+                            localStorage.setItem('studentSession', JSON.stringify(refreshedSession));
+
+                            if (data.is_beta_tester && !betaTesterEnabled) {
+                                betaTesterEnabled = true;
+                                applyBetaInterface();
+                            }
                         }
                     })
                     .catch(err => console.error("Erro ao verificar o avatar no banco:", err));
