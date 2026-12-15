@@ -32,10 +32,13 @@
         <div class="auth-box hidden" id="register-box">
             <h1>Cadastro</h1>
             <form id="register-form">
-                <input type="text" id="reg-name" placeholder="Nome Completo" required>
-                <input type="text" id="reg-username" placeholder="Nome de usuário (ex: joao_silva)" required>
+                <input type="text" id="reg-name" placeholder="Nome Completo" autocomplete="name" required>
+                <input type="email" id="reg-email" placeholder="E-mail para confirmação" autocomplete="email" required>
+                <input type="text" id="reg-username" placeholder="Nome de usuário (ex: joao_silva)" maxlength="40" autocomplete="username" required>
                 <small>Apenas letras minúsculas, números, -, _ e .</small>
-                <input type="password" id="reg-password" placeholder="Senha" required>
+                <input type="password" id="reg-password" placeholder="Senha" minlength="6" maxlength="128" autocomplete="new-password" required>
+                <small>Use pelo menos 6 caracteres, com letra maiúscula, minúscula, número e símbolo.</small>
+                <small>Você receberá um e-mail para confirmar a criação da conta.</small>
                 
                 <select id="reg-serie" required>
                     <option value="" disabled selected>Selecione a Série</option>
