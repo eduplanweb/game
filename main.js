@@ -1,5 +1,5 @@
 // main.js
-import { getSession, clearSession, handleRegister, handleLogin } from './auth.js?v=beta-tester-20261215b';
+import { getSession, clearSession, handleRegister, handleLogin } from './auth.js?v=beta-tester-20261215d';
 import { openProfile } from './profile.js';
 import { openMissions } from './missions.js';
 import { openRanking } from './rank.js';
@@ -11,7 +11,26 @@ import { initNotifications } from './notifications.js?v=annual-reset-notices-v4-
 import { initAccountRecovery } from './accountRecovery.js?v=auth-reset-email-20261215c';
 
 document.addEventListener("DOMContentLoaded", async () => {
-    const session = getSession();
+    let session = getSession();
+
+    if (session?.username) {
+        const { data: existingProfile, error: profileCheckError } = await supabase
+            .from('users')
+            .select('username')
+            .eq('username', session.username)
+            .maybeSingle();
+
+        if (!profileCheckError && !existingProfile) {
+            clearSession();
+            try {
+                await studentAuth.auth.signOut({ scope: 'local' });
+            } catch (error) {
+                console.warn('Não foi possível limpar a sessão Auth da conta removida:', error);
+            }
+            window.location.reload();
+            return;
+        }
+    }
 
     if (session) initNotifications();
     else applyTheme(null); // A tela inicial usa o tema padrão do Fundamental.
