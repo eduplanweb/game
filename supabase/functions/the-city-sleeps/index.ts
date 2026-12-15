@@ -107,14 +107,42 @@ async function getUserBySession(token: string) {
 
 async function createSession(body: any) {
   const username = String(requireValue(body.username, "Enter your EnglishJourney username.")).trim().toLowerCase();
-  const password = String(requireValue(body.password, "Enter your password."));
-  const { data: user, error } = await db.from("users")
-    .select("id, username, name, avatar_url, grade")
-    .eq("username", username)
-    .eq("psswd", password)
-    .maybeSingle();
-  if (error) throw error;
-  if (!user) throw new GameError("The username or password is incorrect.", 401);
+  let user: any = null;
+
+  const authAccessToken = String(body.authAccessToken || "").trim();
+  if (authAccessToken) {
+    const { data: authData, error: authError } = await db.auth.getUser(authAccessToken);
+    if (authError || !authData?.user) {
+      throw new GameError("Your EduPlan session is invalid. Please sign in again.", 401);
+    }
+
+    const { data: link, error: linkError } = await db.from("student_auth_links")
+      .select("user_id")
+      .eq("auth_user_id", authData.user.id)
+      .maybeSingle();
+    if (linkError) throw linkError;
+    if (!link) throw new GameError("Your student profile could not be found.", 401);
+
+    const { data: profile, error: profileError } = await db.from("users")
+      .select("id, username, name, avatar_url, grade")
+      .eq("id", link.user_id)
+      .eq("username", username)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (!profile) throw new GameError("Your student profile could not be found.", 401);
+    user = profile;
+  } else {
+    // Compatibility for accounts registered before Supabase Auth was enabled.
+    const password = String(requireValue(body.password, "Enter your password."));
+    const { data: legacyUser, error } = await db.from("users")
+      .select("id, username, name, avatar_url, grade")
+      .eq("username", username)
+      .eq("psswd", password)
+      .maybeSingle();
+    if (error) throw error;
+    if (!legacyUser) throw new GameError("The username or password is incorrect.", 401);
+    user = legacyUser;
+  }
 
   const token = bytesToHex(randomBytes(32));
   const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
@@ -127,8 +155,13 @@ async function createSession(body: any) {
 
   return {
     sessionToken: token,
+    user: {
+      username: user.username,
+      name: user.name,
+      avatar_url: user.avatar_url,
+      grade: user.grade,
+    },
     expiresAt,
-    user: { username: user.username, name: user.name, avatarUrl: user.avatar_url, grade: user.grade },
   };
 }
 
