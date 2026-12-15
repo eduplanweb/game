@@ -116,12 +116,21 @@
             <button type="button" class="account-dialog-close" data-close-dialog="account-recovery-dialog" aria-label="Fechar">×</button>
             <div class="account-dialog-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></div>
             <h2>Recuperar minha conta</h2>
-            <p class="account-dialog-intro">Informe seu usuário e responda às perguntas de segurança cadastradas para criar uma nova senha.</p>
+            <p class="account-dialog-intro">Contas novas recebem um link de redefinição no e-mail cadastrado. Contas antigas ainda podem usar as perguntas de segurança.</p>
             <form id="account-recovery-form">
-                <section id="recovery-step-username">
+                <section id="recovery-step-email">
+                    <label for="recovery-email">E-mail cadastrado na conta</label>
+                    <input id="recovery-email" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
+                    <button id="recovery-send-link" type="button" class="account-action-primary">Enviar link de redefinição</button>
+                    <button id="recovery-show-legacy" type="button" class="account-action-secondary">Minha conta é antiga</button>
+                </section>
+                <section id="recovery-step-username" class="hidden">
                     <label for="recovery-username">Nome de usuário</label>
                     <input id="recovery-username" type="text" maxlength="40" autocomplete="username" placeholder="Seu usuário" required>
-                    <button id="recovery-continue" type="button" class="account-action-primary">Continuar</button>
+                    <div class="account-dialog-buttons">
+                        <button id="recovery-email-back" type="button" class="account-action-secondary">Voltar</button>
+                        <button id="recovery-continue" type="button" class="account-action-primary">Continuar</button>
+                    </div>
                 </section>
                 <section id="recovery-step-answers" class="hidden">
                     <div id="recovery-question-fields" class="security-question-fields"></div>
@@ -133,6 +142,13 @@
                         <button id="recovery-back" type="button" class="account-action-secondary">Voltar</button>
                         <button id="recovery-submit" type="submit" class="account-action-primary">Redefinir senha</button>
                     </div>
+                </section>
+                <section id="recovery-step-password" class="hidden">
+                    <label for="recovery-auth-new-password">Nova senha</label>
+                    <input id="recovery-auth-new-password" type="password" autocomplete="new-password" placeholder="Nova senha" required>
+                    <label for="recovery-auth-confirm-password">Confirme a nova senha</label>
+                    <input id="recovery-auth-confirm-password" type="password" autocomplete="new-password" placeholder="Digite a senha novamente" required>
+                    <button id="recovery-auth-submit" type="button" class="account-action-primary">Salvar nova senha</button>
                 </section>
                 <p id="recovery-message" class="account-form-message" role="status" aria-live="polite"></p>
             </form>
@@ -164,7 +180,7 @@
     </dialog>
 
     <!-- Scripts Modulares -->
-    <script type="module" src="main.js?v=student-logos-20261212"></script>
+    <script type="module" src="main.js?v=auth-reset-email-20261215"></script>
     <script type="module" src="./auth.js"></script>
 </body>
 </html>
