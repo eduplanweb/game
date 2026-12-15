@@ -53,7 +53,7 @@ Deno.serve(async (request: Request) => {
 
     const { data: profile, error: profileError } = await admin
       .from("users")
-      .select("id, username, grade, name, avatar_url, psswd")
+      .select("id, username, grade, name, avatar_url, psswd, is_beta_tester")
       .eq("username", username)
       .maybeSingle();
 
@@ -81,7 +81,8 @@ Deno.serve(async (request: Request) => {
             username: profile.username,
             grade: profile.grade,
             name: profile.name,
-            avatar_url: profile.avatar_url
+            avatar_url: profile.avatar_url,
+            is_beta_tester: Boolean(profile.is_beta_tester)
           }
         }
       });
