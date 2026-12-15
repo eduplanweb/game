@@ -342,7 +342,7 @@ async function loadUsers(options = {}) {
         supabase
             .from('users')
             .select(studentColumns)
-            .neq('username', 'micael.svg')
+            .eq('is_beta_tester', false)
             .order('grade', { ascending: true })
             .order('name', { ascending: true }),
         supabase
