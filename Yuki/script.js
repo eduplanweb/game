@@ -7,7 +7,15 @@ let activeAppsScriptUrl = null;
 let modeSelectionShown = false;
 
 // Instância com nome 'supabaseClient' para evitar conflito com a biblioteca global
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    storage: window.localStorage,
+    storageKey: "eduplan-student-auth-token",
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+});
 
 // Estado da Aplicação
 let currentUser = null;
@@ -57,13 +65,33 @@ function setupInputRestrictions() {
 async function loadUserData() {
   const localUser = localStorage.getItem("game_user");
 
-  if (!localUser) {
+  if (!localUser) return;
+
+  let parsedUser;
+  try {
+    parsedUser = JSON.parse(localUser);
+  } catch (_) {
+    localStorage.removeItem("game_user");
     return;
   }
 
-  const parsedUser = JSON.parse(localUser);
+  // Valida o cache no banco para que contas removidas deixem de acessar o Yuki.
+  const { data: profile, error } = await supabaseClient
+    .from("users")
+    .select("id, name, username, avatar_url, grade, is_beta_tester")
+    .eq("username", parsedUser.username)
+    .maybeSingle();
 
-  currentUser = parsedUser;
+  if (!error && !profile) {
+    localStorage.removeItem("game_user");
+    currentUser = null;
+    const loginOverlay = document.getElementById("login-overlay");
+    if (loginOverlay) loginOverlay.style.display = "flex";
+    return;
+  }
+
+  // Em falha temporária de rede, mantém o cache para não expulsar o aluno indevidamente.
+  currentUser = error ? parsedUser : profile;
   // Normalize cached profiles created before the grade migration.
   currentUser.grade = currentUser.grade
     || (String(currentUser.serie || '').trim() + String(currentUser.team || '').trim().toUpperCase());
@@ -71,9 +99,8 @@ async function loadUserData() {
   delete currentUser.team;
   currentUser.gradeClass = currentUser.grade || '';
   localStorage.setItem("game_user", JSON.stringify(currentUser));
-  
-  console.log("Usuário carregado com sucesso do cache:", currentUser.name);
 
+  console.log("Usuário carregado com sucesso:", currentUser.name);
   showModeSelection();
 }
 
